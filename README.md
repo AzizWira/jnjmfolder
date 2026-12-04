@@ -62,6 +62,19 @@ PWA installation depends on browser support. The install button opens the native
 
 An owner can upload MP3, M4A, OGG or WAV files up to 15 MB. No music is bundled. The owner supplies audio they are permitted to use.
 
+## Hostinger deployment
+
+The production site is https://jnjmfolder.my.id. Source is pushed to GitHub first, then cloned or pulled on the host from the codex/initial-release branch. The application lives at domains/jnjmfolder.my.id/app; public_html links to app/public. Production secrets live only in the host .env, with a separate application key and HTTPS Google callback at /auth/google/callback.
+
+Hostinger disables proc_open. Install dependencies without Composer scripts, then run Laravel discovery and deployment commands directly:
+
+    composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --no-scripts
+    php artisan package:discover --no-ansi
+    php artisan migrate --force --no-ansi
+    php artisan optimize --no-ansi
+
+Run db:seed only for initial catalog setup. Preserve the production database, .env and storage/app/public on later deployments. Keep .env and bootstrap/cache/config.php readable only by the hosting account. The webmanifest is served with application/manifest+json through public/.htaccess.
+
 ## Verification
 
     composer test
