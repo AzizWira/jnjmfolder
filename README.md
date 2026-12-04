@@ -136,3 +136,13 @@ Replacing a picture can require temporary room for both files until the database
 The owner studio has separate routes for Dashboard, image management, music, members, and eras. The responsive sidebar becomes a compact navigation grid on mobile. Dashboard charts show actual signups per calendar month for the last six months, active items per member, and upload storage usage. Monthly registration data is also available as an accessible text list. There are no analytics cookies or external chart services.
 
 The image manager separates active and archived items, supports title search, and prompts with the selected item's title before archiving or permanently deleting it. Cancel closes the dialog without submitting. The member list is owner-only, searchable and paginated; it displays registration and email verification information without exposing credentials. Saving an image returns to the image manager.
+
+## Multi-item upload drafts
+
+The add-item route opens a compact table workspace. Each row has a small clickable preview and a dialog for photo, title, member, era, category, benefit and description. The owner can add rows or select several local images in one picker. Floating actions save the draft or publish all rows, with a maximum of 50 rows per draft.
+
+Drafts are stored in upload_batches and item_drafts and are scoped to the creating owner account. Incomplete rows can be saved and resumed from the Draf gambar page; they are absent from Gallery and public item routes. Saving a dialog writes that row to the server; Simpan draf saves pending rows sequentially, so each upload respects the host request limit. The interface reports progress, preserves pending files on validation failures and warns before leaving unsaved changes. Files selected on the device are uploaded only when saved.
+
+Publish validates every row first, creates all Items in one database transaction, and keeps an idempotency receipt to prevent duplicate publication on retries. Versions reject stale edits from other tabs. Draft images use the same high-quality WebP pipeline and shared 1 GB quota. Replacing or removing draft images cleans files after commit when no item or other draft references them. images:prune also preserves draft references. Deleting a draft requires confirmation and frees unused image storage.
+
+Deploy this update with php artisan migrate --force before rebuilding caches. Existing catalogue items and collection marks are preserved.

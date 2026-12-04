@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Models\ItemDraft;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -60,7 +61,7 @@ class ItemImages
     public function deleteIfUnused(?string $image): bool
     {
         $path = $this->storagePath($image);
-        if (! $path || Item::withTrashed()->where('image', $image)->exists()) {
+        if (! $path || Item::withTrashed()->where('image', $image)->exists() || ItemDraft::where('image', $image)->exists()) {
             return false;
         }
 

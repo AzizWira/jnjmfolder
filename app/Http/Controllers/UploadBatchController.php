@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Era;
+use App\Models\Item;
+use App\Models\UploadBatch;
+use App\Services\ItemImages;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class UploadBatchController extends Controller
+{
+    public function index(Request $request)
+    {
+        return view('owner.drafts', ['batches' => UploadBatch::where('user_id', $request->user()->id)->where('status', 'draft')->withCount('rows')->latest('updated_at')->paginate(15)]);
+    }
+
+    public function create()
+    {
+        return view('owner.batch', ['batch' => new UploadBatch(['id' => (string) Str::uuid(), 'title' => 'Upload '.now()->format('d M Y'), 'version' => 0]), 'rows' => [], 'eras' => Era::orderBy('name')->get()]);
+    }
+
+    public function edit(Request $request, string $batch)
+    {
+        $batch = UploadBatch::where('user_id', $request->user()->id)->where('status', 'draft')->findOrFail($batch);
+
+        return view('owner.batch', ['batch' => $batch, 'rows' => $batch->rows, 'eras' => Era::orderBy('name')->get()]);
+    }
+
+    private function lockedBatch(Request $request, string $id, bool $create = false): UploadBatch
+    {
+        if ($create) {
+            // The UUID is also the retry key; a failed/retried request cannot create a duplicate row.
+            UploadBatch::firstOrCreate(['id' => $id], ['user_id' => $request->user()->id, 'title' => $request->input('batch_title'), 'version' => 0]);
+        }
+        $batch = UploadBatch::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($id);
+        abort_if($batch->status !== 'draft', 409, 'Draf ini sudah dipublish. Buka Kelola gambar untuk melihat hasilnya.');
+        abort_if($batch->version !== (int) $request->input('version'), 409, 'Draf berubah di tab lain atau permintaan sebelumnya sudah tersimpan. Muat ulang draf sebelum melanjutkan.');
+
+        return $batch;
+    }
+
+    public function saveRow(Request $request, string $batch, string $row)
+    {
+        $data = $request->validate([
+            'version' => 'required|integer|min:0', 'batch_title' => 'required|string|max:120',
+            'title' => 'nullable|string|max:150', 'era_id' => 'nullable|exists:eras,id',
+            'member' => ['nullable', Rule::in(config('jnjm.members'))],
+            'category' => ['nullable', Rule::in(config('jnjm.categories'))],
+            'benefit' => ['nullable', Rule::in(config('jnjm.benefits'))],
+            'description' => 'nullable|string|max:3000', 'position' => 'required|integer|min:0|max:49',
+            'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192|dimensions:max_width=8000,max_height=8000',
+        ]);
+        $newImage = null;
+        try {
+            // Check ownership before accepting or processing a file.
+            $existing = UploadBatch::find($batch);
+            abort_if($existing && $existing->user_id !== $request->user()->id, 404);
+            if ($request->hasFile('photo')) {
+                $newImage = app(ItemImages::class)->store($request->file('photo')->getPathname());
+            }
+            $result = DB::transaction(function () use ($request, $batch, $row, $data, $newImage) {
+                $batch = $this->lockedBatch($request, $batch, true);
+                $draft = $batch->rows()->find($row);
+                if (! $draft && $batch->rows()->count() >= 50) {
+                    throw ValidationException::withMessages(['rows' => 'Maksimal 50 item per draf. Buat draf baru untuk item berikutnya.']);
+                }
+                $draft ??= $batch->rows()->make(['id' => $row]);
+                $oldImage = $draft->image;
+                $draft->fill(collect($data)->except(['version', 'batch_title', 'photo'])->all());
+                if ($newImage) {
+                    $draft->image = $newImage;
+                }
+                $draft->save();
+                $batch->update(['title' => $data['batch_title'], 'version' => $batch->version + 1]);
+                if ($newImage && $oldImage) {
+                    DB::afterCommit(fn () => app(ItemImages::class)->deleteIfUnused($oldImage));
+                }
+
+                return ['row' => $draft, 'version' => $batch->version];
+            });
+        } catch (\Throwable $error) {
+            if ($newImage) {
+                app(ItemImages::class)->deleteIfUnused($newImage);
+            }
+            throw $error;
+        }
+
+        return response()->json($result);
+    }
+
+    public function removeRow(Request $request, string $batch, string $row)
+    {
+        $request->validate(['version' => 'required|integer|min:0']);
+        $version = DB::transaction(function () use ($request, $batch, $row) {
+            $batch = $this->lockedBatch($request, $batch);
+            $draft = $batch->rows()->findOrFail($row);
+            $image = $draft->image;
+            $draft->delete();
+            $batch->increment('version');
+            DB::afterCommit(fn () => app(ItemImages::class)->deleteIfUnused($image));
+
+            return $batch->version;
+        });
+
+        return response()->json(compact('version'));
+    }
+
+    public function publish(Request $request, string $batch)
+    {
+        $request->validate(['version' => 'required|integer|min:0']);
+        $count = DB::transaction(function () use ($request, $batch) {
+            $previous = UploadBatch::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($batch);
+            if ($previous->status === 'published') {
+                return $previous->published_count;
+            }
+            $batch = $this->lockedBatch($request, $batch);
+            $rows = $batch->rows()->get();
+            if ($rows->isEmpty()) {
+                throw ValidationException::withMessages(['rows' => 'Tambahkan setidaknya satu item sebelum publish.']);
+            }
+            foreach ($rows as $index => $row) {
+                foreach (['title', 'era_id', 'member', 'category', 'benefit', 'image'] as $field) {
+                    if (! $row->$field) {
+                        throw ValidationException::withMessages(['rows' => 'Baris '.($index + 1).' belum lengkap. Isi judul, gambar, member, era, kategori, dan benefit sebelum publish.']);
+                    }
+                }
+            }
+            foreach ($rows as $row) {
+                Item::create($row->only(['title', 'era_id', 'member', 'category', 'benefit', 'image', 'description']));
+            }
+            // Keep the completed batch as an idempotency receipt; images now belong to Items.
+            $batch->rows()->delete();
+            $batch->update(['status' => 'published', 'published_count' => $rows->count(), 'version' => $batch->version + 1]);
+
+            return $rows->count();
+        });
+
+        $request->session()->flash('success', $count.' item berhasil dipublish ke Gallery.');
+
+        return response()->json(['count' => $count, 'redirect' => route('owner.items')]);
+    }
+
+    public function destroy(Request $request, string $batch)
+    {
+        DB::transaction(function () use ($request, $batch) {
+            $batch = UploadBatch::where('user_id', $request->user()->id)->where('status', 'draft')->lockForUpdate()->findOrFail($batch);
+            $images = $batch->rows()->pluck('image');
+            $batch->delete();
+            DB::afterCommit(function () use ($images) {
+                foreach ($images as $image) {
+                    app(ItemImages::class)->deleteIfUnused($image);
+                }
+            });
+        });
+
+        return redirect()->route('owner.drafts')->with('success', 'Draf dan gambar yang tidak dipakai sudah dihapus.');
+    }
+}

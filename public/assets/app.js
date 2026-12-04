@@ -21,6 +21,7 @@ let toastTimer;
 let signoutForm = null;
 let deleteForm = null;
 let archiveForm = null;
+let draftForm = null;
 let detailIds = [];
 let detailId = null;
 
@@ -122,6 +123,7 @@ async function navigate(url, push = true) {
         window.scrollTo({ top: 0, behavior: "instant" });
         main.focus({ preventScroll: true });
         syncThemeSwitches();
+        document.dispatchEvent(new Event('jnjm:navigated'));
     } catch (error) {
         if (error.name !== "AbortError")
             toast(
@@ -333,11 +335,22 @@ document.addEventListener("click", async (event) => {
         target.disabled = true;
         archiveForm.submit();
     }
+    if (target.id === "confirm-draft-delete" && draftForm?.isConnected) {
+        target.disabled = true;
+        draftForm.submit();
+    }
     if (target.matches("[data-install]")) await installApp();
 });
 
 document.addEventListener("submit", (event) => {
     const form = event.target;
+    if (form.matches("[data-confirm-draft]")) {
+        event.preventDefault();
+        draftForm = form;
+        document.getElementById("draft-delete-name").textContent = form.dataset.itemTitle;
+        document.getElementById("confirm-draft-delete").disabled = false;
+        document.getElementById("draft-delete-dialog").showModal();
+    }
     if (form.matches("[data-confirm-signout]")) {
         event.preventDefault();
         signoutForm = form;
@@ -372,6 +385,7 @@ document.addEventListener("change", (event) => {
             URL.revokeObjectURL(preview.dataset.objectUrl);
         preview.src = URL.createObjectURL(event.target.files[0]);
         preview.dataset.objectUrl = preview.src;
+        preview.closest('[data-owner-preview]')?.setAttribute('data-owner-preview', preview.src);
     }
 });
 
@@ -384,6 +398,9 @@ document.getElementById("delete-dialog").addEventListener("close", () => {
 });
 document.getElementById("archive-dialog").addEventListener("close", () => {
     archiveForm = null;
+});
+document.getElementById("draft-delete-dialog").addEventListener("close", () => {
+    draftForm = null;
 });
 document.addEventListener("keydown", (event) => {
     if (

@@ -3,6 +3,7 @@
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\OwnerController;
+use App\Http\Controllers\UploadBatchController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -28,7 +29,13 @@ Route::prefix('owner')->middleware(['auth', 'owner'])->group(function () {
     Route::get('/music', [OwnerController::class, 'musicPage'])->name('owner.music.index');
     Route::get('/members', [OwnerController::class, 'users'])->name('owner.users');
     Route::get('/eras', [OwnerController::class, 'eras'])->name('owner.eras');
-    Route::get('/items/create', [OwnerController::class, 'create'])->name('owner.create');
+    Route::get('/items/create', [UploadBatchController::class, 'create'])->name('owner.create');
+    Route::get('/drafts', [UploadBatchController::class, 'index'])->name('owner.drafts');
+    Route::get('/drafts/{batch}', [UploadBatchController::class, 'edit'])->whereUuid('batch')->name('owner.drafts.edit');
+    Route::delete('/drafts/{batch}', [UploadBatchController::class, 'destroy'])->whereUuid('batch')->name('owner.drafts.destroy');
+    Route::post('/drafts/{batch}/rows/{row}', [UploadBatchController::class, 'saveRow'])->whereUuid('batch')->whereUuid('row');
+    Route::delete('/drafts/{batch}/rows/{row}', [UploadBatchController::class, 'removeRow'])->whereUuid('batch')->whereUuid('row');
+    Route::post('/drafts/{batch}/publish', [UploadBatchController::class, 'publish'])->whereUuid('batch');
     Route::post('/items', [OwnerController::class, 'save'])->name('owner.store');
     Route::get('/items/{item}/edit', [OwnerController::class, 'edit'])->name('owner.edit');
     Route::put('/items/{item}', [OwnerController::class, 'save'])->name('owner.update');
