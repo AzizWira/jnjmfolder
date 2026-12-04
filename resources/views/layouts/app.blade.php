@@ -11,10 +11,11 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/icon-192.png">
-    <link rel="stylesheet" href="/assets/app.css?v=18">
+    <link rel="stylesheet" href="/assets/app.css?v=19">
     <script>try{document.documentElement.dataset.theme=localStorage.getItem('jnjm-theme')||'light'}catch(e){}</script>
-    <script src="/assets/app.js?v=18" defer></script>
-    <script src="/assets/owner-upload.js?v=18" defer></script>
+    <script src="/assets/app.js?v=19" defer></script>
+    <script src="/assets/owner-upload.js?v=19" defer></script>
+    <script src="/assets/local-drafts.js?v=19" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Langsung ke konten</a>

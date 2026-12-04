@@ -11,7 +11,7 @@
 
     function init() {
         const root = document.getElementById('batch-editor');
-        if (!root || workspace?.root === root) return;
+        if (!root || root.dataset.legacy !== '1' || workspace?.root === root) return;
         const form = document.getElementById('batch-row-form');
         const dialog = document.getElementById('batch-row-dialog');
         const title = document.getElementById('batch-title');
@@ -43,9 +43,13 @@
             document.getElementById('batch-count').textContent = `${state.rows.length} item · ${state.rows.filter(ready).length} siap`;
             document.getElementById('batch-save-state').textContent = hasChanges() ? 'Ada perubahan belum disimpan' : state.rows.some(row=>row.persisted) ? 'Draf tersimpan di akunmu' : 'Mulai dari satu baris';
             root.querySelector('[data-batch-action="add"]').disabled = state.rows.length >= 50;
+            const migrate = root.querySelector('[data-local-import]');
+            if (migrate) migrate.disabled = state.busy || hasChanges();
         }
 
         async function request(url, data, method = 'POST') {
+            // PHP does not parse multipart bodies for native DELETE requests.
+            if (method === 'DELETE') { data.append('_method', 'DELETE'); method = 'POST'; }
             const response = await fetch(url, {method, body:data, headers:{Accept:'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content}});
             const result = await response.json().catch(()=>({}));
             if (!response.ok) throw new Error(response.status === 419 || response.status === 401 ? 'Sesi masuk berakhir. Buka login di tab lain, lalu coba simpan kembali. Jangan tutup halaman ini dahulu.' : response.status >= 500 ? 'Server belum dapat menyimpan. Coba lagi; baris yang sudah tersimpan tetap aman.' : errorMessage(result));

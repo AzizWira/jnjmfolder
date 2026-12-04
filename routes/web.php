@@ -36,6 +36,8 @@ Route::prefix('owner')->middleware(['auth', 'owner'])->group(function () {
     Route::post('/drafts/{batch}/rows/{row}', [UploadBatchController::class, 'saveRow'])->whereUuid('batch')->whereUuid('row');
     Route::delete('/drafts/{batch}/rows/{row}', [UploadBatchController::class, 'removeRow'])->whereUuid('batch')->whereUuid('row');
     Route::post('/drafts/{batch}/publish', [UploadBatchController::class, 'publish'])->whereUuid('batch');
+    Route::post('/uploads/{batch}/prepare', [UploadBatchController::class, 'prepareUpload'])->whereUuid('batch');
+    Route::delete('/uploads/{batch}', [UploadBatchController::class, 'cancelUpload'])->whereUuid('batch');
     Route::post('/items', [OwnerController::class, 'save'])->name('owner.store');
     Route::get('/items/{item}/edit', [OwnerController::class, 'edit'])->name('owner.edit');
     Route::put('/items/{item}', [OwnerController::class, 'save'])->name('owner.update');

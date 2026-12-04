@@ -28,17 +28,17 @@ class UploadBatchController extends Controller
     {
         $batch = UploadBatch::where('user_id', $request->user()->id)->where('status', 'draft')->findOrFail($batch);
 
-        return view('owner.batch', ['batch' => $batch, 'rows' => $batch->rows, 'eras' => Era::orderBy('name')->get()]);
+        return view('owner.batch', ['batch' => $batch, 'rows' => $batch->rows, 'legacy' => true, 'eras' => Era::orderBy('name')->get()]);
     }
 
     private function lockedBatch(Request $request, string $id, bool $create = false): UploadBatch
     {
         if ($create) {
             // The UUID is also the retry key; a failed/retried request cannot create a duplicate row.
-            UploadBatch::firstOrCreate(['id' => $id], ['user_id' => $request->user()->id, 'title' => $request->input('batch_title'), 'version' => 0]);
+            UploadBatch::firstOrCreate(['id' => $id], ['user_id' => $request->user()->id, 'title' => $request->input('batch_title'), 'version' => 0, 'status' => $request->boolean('temporary') ? 'uploading' : 'draft']);
         }
         $batch = UploadBatch::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($id);
-        abort_if($batch->status !== 'draft', 409, 'Draf ini sudah dipublish. Buka Kelola gambar untuk melihat hasilnya.');
+        abort_unless(in_array($batch->status, ['draft', 'uploading'], true), 409, 'Draf ini sudah dipublish. Buka Kelola gambar untuk melihat hasilnya.');
         abort_if($batch->version !== (int) $request->input('version'), 409, 'Draf berubah di tab lain atau permintaan sebelumnya sudah tersimpan. Muat ulang draf sebelum melanjutkan.');
 
         return $batch;
@@ -48,6 +48,7 @@ class UploadBatchController extends Controller
     {
         $data = $request->validate([
             'version' => 'required|integer|min:0', 'batch_title' => 'required|string|max:120',
+            'temporary' => 'sometimes|boolean',
             'title' => 'nullable|string|max:150', 'era_id' => 'nullable|exists:eras,id',
             'member' => ['nullable', Rule::in(config('jnjm.members'))],
             'category' => ['nullable', Rule::in(config('jnjm.categories'))],
@@ -71,7 +72,7 @@ class UploadBatchController extends Controller
                 }
                 $draft ??= $batch->rows()->make(['id' => $row]);
                 $oldImage = $draft->image;
-                $draft->fill(collect($data)->except(['version', 'batch_title', 'photo'])->all());
+                $draft->fill(collect($data)->except(['version', 'batch_title', 'photo', 'temporary'])->all());
                 if ($newImage) {
                     $draft->image = $newImage;
                 }
@@ -158,6 +159,60 @@ class UploadBatchController extends Controller
             });
         });
 
+        if ($request->expectsJson()) {
+            return response()->json(['deleted' => true]);
+        }
+
         return redirect()->route('owner.drafts')->with('success', 'Draf dan gambar yang tidak dipakai sudah dihapus.');
+    }
+
+    private function clearRows(UploadBatch $batch): void
+    {
+        $images = $batch->rows()->pluck('image');
+        $batch->rows()->delete();
+        DB::afterCommit(function () use ($images) {
+            foreach ($images as $image) {
+                app(ItemImages::class)->deleteIfUnused($image);
+            }
+        });
+    }
+
+    public function prepareUpload(Request $request, string $batch)
+    {
+        $data = $request->validate(['title' => 'required|string|max:120', 'revision' => 'nullable|uuid']);
+        $result = DB::transaction(function () use ($request, $batch, $data) {
+            // Clean up interrupted uploads from this owner when they return to publish.
+            foreach (UploadBatch::where('user_id', $request->user()->id)->where('status', 'uploading')->where('updated_at', '<', now()->subDay())->lockForUpdate()->get() as $abandoned) {
+                $this->clearRows($abandoned);
+                $abandoned->delete();
+            }
+            UploadBatch::firstOrCreate(['id' => $batch], ['user_id' => $request->user()->id, 'title' => $data['title'], 'status' => 'uploading', 'local_revision' => $data['revision'] ?? null]);
+            $batch = UploadBatch::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($batch);
+            if ($batch->status === 'published') {
+                abort_if($batch->local_revision !== ($data['revision'] ?? null), 409, 'Versi sebelumnya sudah dipublish. Perubahan baru tetap ada di draf perangkat. Periksa Gallery sebelum membuat upload baru.');
+
+                return ['published' => true, 'count' => $batch->published_count, 'redirect' => route('owner.items')];
+            }
+            abort_unless($batch->status === 'uploading', 409, 'Draf server lama masih tersedia. Gunakan editor draf lama atau pindahkan ke perangkat dahulu.');
+            $this->clearRows($batch);
+            $batch->update(['title' => $data['title'], 'version' => $batch->version + 1, 'local_revision' => $data['revision'] ?? null]);
+
+            return ['published' => false, 'version' => $batch->version];
+        });
+
+        return response()->json($result);
+    }
+
+    public function cancelUpload(Request $request, string $batch)
+    {
+        DB::transaction(function () use ($request, $batch) {
+            $batch = UploadBatch::where('user_id', $request->user()->id)->lockForUpdate()->find($batch);
+            if ($batch && $batch->status === 'uploading') {
+                $this->clearRows($batch);
+                $batch->delete();
+            }
+        });
+
+        return response()->json(['cancelled' => true]);
     }
 }

@@ -136,4 +136,57 @@ class UploadDraftTest extends TestCase
         $this->deleteJson('/owner/drafts/'.$this->batch.'/rows/'.$this->row, ['version' => 2])->assertOk()->assertJsonPath('version', 3);
         $this->assertSame(0, ItemDraft::count());
     }
+
+    public function test_legacy_row_delete_accepts_post_method_override_with_version(): void
+    {
+        $this->save(['photo' => UploadedFile::fake()->image('legacy.png')])->assertOk();
+        $image = ItemDraft::first()->image;
+        $this->post('/owner/drafts/'.$this->batch.'/rows/'.$this->row, ['_method' => 'DELETE', 'version' => 1], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('version', 2);
+        $this->assertSame(0, ItemDraft::count());
+        Storage::disk('public')->assertMissing(substr($image, 9));
+    }
+
+    public function test_local_editor_does_not_create_server_drafts_and_upload_staging_can_be_cancelled(): void
+    {
+        $this->get('/owner/items/create')->assertOk()->assertSee('data-legacy="0"', false)->assertDontSee('data-batch-action="save"', false);
+        $this->assertSame(0, UploadBatch::count());
+        $revision = (string) Str::uuid();
+        $this->postJson('/owner/uploads/'.$this->batch.'/prepare', ['title' => 'Local publish', 'revision' => $revision])->assertOk()->assertJsonPath('version', 1);
+        $this->save(['version' => 1, 'temporary' => 1, 'photo' => UploadedFile::fake()->image('staged.png')])->assertOk();
+        $image = ItemDraft::first()->image;
+        $this->get('/owner/drafts')->assertDontSee('My upload desk');
+        $this->assertSame('uploading', UploadBatch::first()->status);
+        $this->deleteJson('/owner/uploads/'.$this->batch)->assertOk();
+        $this->assertSame(0, UploadBatch::count());
+        Storage::disk('public')->assertMissing(substr($image, 9));
+    }
+
+    public function test_local_publish_receipt_prevents_retries_from_losing_new_local_changes(): void
+    {
+        $revision = (string) Str::uuid();
+        $this->postJson('/owner/uploads/'.$this->batch.'/prepare', ['title' => 'Local publish', 'revision' => $revision])->assertOk();
+        $this->save(['version' => 1, 'temporary' => 1, 'photo' => UploadedFile::fake()->image('publish.png')])->assertOk();
+        $image = ItemDraft::first()->image;
+        $this->postJson('/owner/drafts/'.$this->batch.'/publish', ['version' => 2])->assertOk();
+        $this->postJson('/owner/uploads/'.$this->batch.'/prepare', ['title' => 'Local publish', 'revision' => $revision])->assertOk()->assertJsonPath('published', true);
+        $this->postJson('/owner/uploads/'.$this->batch.'/prepare', ['title' => 'Changed local draft', 'revision' => (string) Str::uuid()])->assertConflict();
+        $this->deleteJson('/owner/uploads/'.$this->batch)->assertOk();
+        $this->assertSame(1, Item::count());
+        Storage::disk('public')->assertExists(substr($image, 9));
+    }
+
+    public function test_retrying_interrupted_upload_cleans_stale_rows_and_respects_owner_isolation(): void
+    {
+        $this->postJson('/owner/uploads/'.$this->batch.'/prepare', ['title' => 'Local publish'])->assertOk();
+        $this->save(['version' => 1, 'temporary' => 1, 'photo' => UploadedFile::fake()->image('interrupted.png')])->assertOk();
+        $image = ItemDraft::first()->image;
+        $owner = auth()->user();
+        $this->actingAs(User::factory()->create(['email' => 'samocatjj2313@gmail.com']));
+        $this->postJson('/owner/uploads/'.$this->batch.'/prepare', ['title' => 'Other owner'])->assertNotFound();
+        $this->deleteJson('/owner/uploads/'.$this->batch)->assertOk();
+        $this->assertSame(1, ItemDraft::count());
+        $this->actingAs($owner)->postJson('/owner/uploads/'.$this->batch.'/prepare', ['title' => 'Retry'])->assertOk()->assertJsonPath('version', 3);
+        $this->assertSame(0, ItemDraft::count());
+        Storage::disk('public')->assertMissing(substr($image, 9));
+    }
 }

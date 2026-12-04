@@ -1,9 +1,10 @@
-const CACHE = "jnjm-shell-v18";
+const CACHE = "jnjm-shell-v19";
 const SHELL = [
     "/offline.html",
-    "/assets/app.css?v=18",
-    "/assets/app.js?v=18",
-    "/assets/owner-upload.js?v=18",
+    "/assets/app.css?v=19",
+    "/assets/app.js?v=19",
+    "/assets/owner-upload.js?v=19",
+    "/assets/local-drafts.js?v=19",
     "/assets/illustrations/stationery-icons.png",
     "/assets/illustrations/memory-pattern-v3.png",
 ];

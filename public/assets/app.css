@@ -2362,3 +2362,5 @@ body:has(#batch-editor) .install-offer { display:none; }
  .draft-list-row { flex-direction:column; align-items:start; gap:14px; }
  body:has(#batch-editor) .music-player { bottom:calc(225px + env(safe-area-inset-bottom,0px)); }
 }
+
+.legacy-drafts { margin-top:24px; }
