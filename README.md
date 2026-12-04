@@ -130,3 +130,9 @@ The owner sees usage in the dashboard. The rejection message is:
 storage web anda habis, silahkan hapus gambar yang tidak dipakai atau hubungi wa 081215750925
 
 Replacing a picture can require temporary room for both files until the database update commits and the old file is cleaned. Permanent deletion frees space. Source code, vendor packages, logs and bundled seed assets are separate from the upload quota.
+
+## Owner workspace
+
+The owner studio has separate routes for Dashboard, image management, music, members, and eras. The responsive sidebar becomes a compact navigation grid on mobile. Dashboard charts show actual signups per calendar month for the last six months, active items per member, and upload storage usage. Monthly registration data is also available as an accessible text list. There are no analytics cookies or external chart services.
+
+The image manager separates active and archived items, supports title search, and prompts with the selected item's title before archiving or permanently deleting it. Cancel closes the dialog without submitting. The member list is owner-only, searchable and paginated; it displays registration and email verification information without exposing credentials. Saving an image returns to the image manager.

@@ -1,0 +1,8 @@
+@extends('owner.layout')
+@section('title', 'Anggota · Owner studio')
+@section('studio')
+<header class="studio-heading"><p class="eyebrow">THE PEOPLE BEHIND THE FOLDERS</p><h1>Daftar anggota</h1><p>Akun yang terdaftar di JNJM Folder. Halaman ini hanya dapat dilihat owner.</p></header>
+<form method="get" class="studio-filters" action="/owner/members"><label>Cari anggota<input name="q" value="{{ request('q') }}" placeholder="Nama atau email…" maxlength="150"></label><button class="button button-small">Cari</button></form>
+<section class="paper-panel studio-members"><div class="section-heading"><h2>{{ $users->total() }} anggota</h2></div><div class="studio-table-wrap"><table class="studio-table"><thead><tr><th scope="col">Anggota</th><th scope="col">Role</th><th scope="col">Verifikasi</th><th scope="col">Terdaftar</th></tr></thead><tbody>@forelse($users as $user)<tr><td><strong>{{ $user->name }}</strong><span>{{ $user->email }}</span></td><td><span class="tag">{{ in_array(strtolower($user->email), config('jnjm.owner_emails'), true) ? 'Owner' : 'User' }}</span></td><td>{{ $user->hasVerifiedEmail() ? 'Terverifikasi' : 'Belum verifikasi' }}</td><td>{{ $user->created_at->format('d M Y') }}</td></tr>@empty<tr><td colspan="4">Tidak ada anggota yang cocok dengan pencarian.</td></tr>@endforelse</tbody></table></div>
+<nav class="pagination" aria-label="Halaman anggota">@if($users->previousPageUrl())<a href="{{ $users->previousPageUrl() }}" class="button button-secondary">Sebelumnya</a>@endif<span>{{ $users->currentPage() }} / {{ $users->lastPage() }}</span>@if($users->nextPageUrl())<a href="{{ $users->nextPageUrl() }}" class="button button-secondary">Berikutnya</a>@endif</nav></section>
+@endsection

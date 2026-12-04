@@ -17,12 +17,50 @@ class OwnerController extends Controller
 {
     public function index()
     {
+        $months = collect(range(5, 0))->map(function ($offset) {
+            $month = now()->startOfMonth()->subMonths($offset);
+
+            return ['label' => $month->translatedFormat('M Y'), 'value' => User::where('created_at', '>=', $month)->where('created_at', '<', $month->copy()->addMonth())->count()];
+        });
+
         return view('owner.index', [
-            'items' => Item::withTrashed()->with('era')->latest('id')->paginate(16),
-            'eras' => Era::orderBy('name')->get(), 'setting' => SiteSetting::findOrFail(1),
+            'months' => $months,
+            'members' => collect(config('jnjm.members'))->map(fn ($member) => ['label' => $member, 'value' => Item::where('member', $member)->count()]),
             'storageUsed' => app(UploadStorage::class)->usedBytes(),
-            'stats' => ['Registered users' => User::count(), 'New this month' => User::where('created_at', '>=', now()->startOfMonth())->count(), 'Archive items' => Item::count()],
+            'stats' => ['Anggota terdaftar' => User::count(), 'Anggota baru bulan ini' => User::where('created_at', '>=', now()->startOfMonth())->count(), 'Item aktif' => Item::count(), 'Item diarsipkan' => Item::onlyTrashed()->count()],
         ]);
+    }
+
+    public function items(Request $request)
+    {
+        $query = Item::with('era')->latest('id');
+        if ($request->query('status') === 'archived') {
+            $query->onlyTrashed();
+        }
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 150);
+        $query->when($search !== '', fn ($query) => $query->where('title', 'like', '%'.$search.'%'));
+
+        return view('owner.items', ['items' => $query->paginate(16)->withQueryString()]);
+    }
+
+    public function musicPage()
+    {
+        return view('owner.music', ['setting' => SiteSetting::findOrFail(1)]);
+    }
+
+    public function eras()
+    {
+        return view('owner.eras', ['eras' => Era::orderBy('name')->get()]);
+    }
+
+    public function users(Request $request)
+    {
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 150);
+        $users = User::query()->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+            $query->where('name', 'like', '%'.$search.'%')->orWhere('email', 'like', '%'.$search.'%');
+        }))->latest('id')->paginate(20)->withQueryString();
+
+        return view('owner.users', compact('users'));
     }
 
     public function edit(Item $item)
@@ -64,7 +102,7 @@ class OwnerController extends Controller
             throw $error;
         }
 
-        return redirect('/owner')->with('success', 'Item berhasil disimpan di archive.');
+        return redirect('/owner/items')->with('success', 'Item berhasil disimpan di archive.');
     }
 
     public function archive(Item $item)

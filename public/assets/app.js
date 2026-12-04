@@ -20,6 +20,7 @@ let detailController;
 let toastTimer;
 let signoutForm = null;
 let deleteForm = null;
+let archiveForm = null;
 let detailIds = [];
 let detailId = null;
 
@@ -328,6 +329,10 @@ document.addEventListener("click", async (event) => {
         target.disabled = true;
         deleteForm.submit();
     }
+    if (target.id === "confirm-archive" && archiveForm?.isConnected) {
+        target.disabled = true;
+        archiveForm.submit();
+    }
     if (target.matches("[data-install]")) await installApp();
 });
 
@@ -341,7 +346,16 @@ document.addEventListener("submit", (event) => {
     if (form.matches("[data-confirm-delete]")) {
         event.preventDefault();
         deleteForm = form;
+        document.getElementById("delete-item-name").textContent = form.dataset.itemTitle || "Item ini";
+        document.getElementById("confirm-delete").disabled = false;
         document.getElementById("delete-dialog").showModal();
+    }
+    if (form.matches("[data-confirm-archive]")) {
+        event.preventDefault();
+        archiveForm = form;
+        document.getElementById("archive-item-name").textContent = form.dataset.itemTitle || "Item ini";
+        document.getElementById("confirm-archive").disabled = false;
+        document.getElementById("archive-dialog").showModal();
     }
     if (form.matches("[data-filter-form]")) {
         event.preventDefault();
@@ -367,6 +381,9 @@ document.getElementById("signout-dialog").addEventListener("close", () => {
 });
 document.getElementById("delete-dialog").addEventListener("close", () => {
     deleteForm = null;
+});
+document.getElementById("archive-dialog").addEventListener("close", () => {
+    archiveForm = null;
 });
 document.addEventListener("keydown", (event) => {
     if (

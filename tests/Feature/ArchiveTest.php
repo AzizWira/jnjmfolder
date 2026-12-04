@@ -7,6 +7,7 @@ use App\Models\Era;
 use App\Models\Item;
 use App\Models\SiteSetting;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -158,11 +159,11 @@ class ArchiveTest extends TestCase
         $era = Era::create(['name' => 'A new era']);
         $this->actingAs(User::factory()->create(['email' => config('jnjm.owner_email')]));
         $data = ['title' => 'A new card', 'era_id' => $era->id, 'member' => 'Jaemin', 'category' => 'Photocard', 'benefit' => 'Album'];
-        $this->post('/owner/items', $data + ['photo' => UploadedFile::fake()->image('card.png')])->assertRedirect('/owner');
+        $this->post('/owner/items', $data + ['photo' => UploadedFile::fake()->image('card.png')])->assertRedirect('/owner/items');
         $item = Item::firstOrFail();
         Storage::disk('public')->assertExists(substr($item->image, 9));
         $data['title'] = 'An edited card';
-        $this->put('/owner/items/'.$item->id, $data)->assertRedirect('/owner');
+        $this->put('/owner/items/'.$item->id, $data)->assertRedirect('/owner/items');
         $this->assertSame('An edited card', $item->fresh()->title);
         $this->post('/owner/eras', ['name' => 'Another era'])->assertRedirect();
         $this->assertDatabaseHas('eras', ['name' => 'Another era']);
@@ -171,12 +172,12 @@ class ArchiveTest extends TestCase
     public function test_reseeding_does_not_duplicate_or_restore_archived_items(): void
     {
         Storage::fake('public');
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
         $count = Item::count();
         $this->assertSame(44, $count);
         $item = Item::firstOrFail();
         $item->delete();
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
         $this->assertSame($count, Item::withTrashed()->count());
         $this->assertTrue($item->fresh()->trashed());
     }

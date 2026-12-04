@@ -24,6 +24,10 @@ Route::middleware('auth')->group(function () {
 });
 Route::prefix('owner')->middleware(['auth', 'owner'])->group(function () {
     Route::get('/', [OwnerController::class, 'index'])->name('owner');
+    Route::get('/items', [OwnerController::class, 'items'])->name('owner.items');
+    Route::get('/music', [OwnerController::class, 'musicPage'])->name('owner.music.index');
+    Route::get('/members', [OwnerController::class, 'users'])->name('owner.users');
+    Route::get('/eras', [OwnerController::class, 'eras'])->name('owner.eras');
     Route::get('/items/create', [OwnerController::class, 'create'])->name('owner.create');
     Route::post('/items', [OwnerController::class, 'save'])->name('owner.store');
     Route::get('/items/{item}/edit', [OwnerController::class, 'edit'])->name('owner.edit');

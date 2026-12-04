@@ -29,7 +29,7 @@ class ItemImagesTest extends TestCase
     {
         Storage::fake('public');
         $this->actingAs(User::factory()->create(['email' => config('jnjm.owner_email')]));
-        $this->post('/owner/items', $this->data() + ['photo' => UploadedFile::fake()->image('large.png', 2000, 3000)])->assertRedirect('/owner');
+        $this->post('/owner/items', $this->data() + ['photo' => UploadedFile::fake()->image('large.png', 2000, 3000)])->assertRedirect('/owner/items');
         $item = Item::firstOrFail();
         $this->assertStringEndsWith('.webp', $item->image);
         $file = app(ItemImages::class)->resolve($item->image);
