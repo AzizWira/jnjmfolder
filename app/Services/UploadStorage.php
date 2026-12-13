@@ -12,7 +12,7 @@ use RuntimeException;
 
 class UploadStorage
 {
-    public const FULL_MESSAGE = 'storage web anda habis, silahkan hapus gambar yang tidak dipakai atau hubungi wa 081215750925';
+    public const FULL_MESSAGE = 'Your website storage is full. Please delete unused images or contact WhatsApp at 081215750925.';
 
     public function put(string $path, mixed $contents, ?int $size = null): void
     {
@@ -26,11 +26,11 @@ class UploadStorage
                     throw ValidationException::withMessages(['storage' => self::FULL_MESSAGE]);
                 }
                 if (! $disk->put($path, $contents)) {
-                    throw new RuntimeException('File belum berhasil disimpan. Silakan coba lagi.');
+                    throw new RuntimeException('The file could not be saved. Please try again.');
                 }
             });
         } catch (LockTimeoutException) {
-            throw ValidationException::withMessages(['storage' => 'Penyimpanan sedang memproses upload lain. Silakan coba lagi sebentar.']);
+            throw ValidationException::withMessages(['storage' => 'Another upload is being processed. Please try again shortly.']);
         }
     }
 

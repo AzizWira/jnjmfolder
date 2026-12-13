@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_6" data-name="Layer 6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <defs>
+    <style>
+      .cls-1, .cls-2 {
+        fill: #8cc63f;
+      }
+
+      .cls-1, .cls-3, .cls-4, .cls-5, .cls-6 {
+        font-family: Inter-SemiBold, Inter;
+        font-size: 50px;
+        font-variation-settings: 'opsz' 14, 'wght' 600;
+        font-weight: 600;
+      }
+
+      .cls-7 {
+        fill: #f5f5f5;
+      }
+
+      .cls-8 {
+        letter-spacing: -.05em;
+      }
+
+      .cls-9 {
+        letter-spacing: .01em;
+      }
+
+      .cls-10, .cls-4 {
+        fill: #91bce5;
+      }
+
+      .cls-11, .cls-12, .cls-6 {
+        fill: #eba5bd;
+      }
+
+      .cls-5, .cls-13 {
+        fill: #f3d16f;
+      }
+
+      .cls-12 {
+        stroke: #ff7bac;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 8px;
+      }
+
+      .cls-14 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-15 {
+        fill: none;
+        stroke: #ccc;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-16 {
+        fill: #fff1c9;
+      }
+
+      .cls-17 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-18 {
+        fill: #dcebfa;
+      }
+
+      .cls-19 {
+        fill: #f9dde7;
+      }
+    </style>
+  </defs>
+  <g>
+    <path class="cls-11" d="M100,150H900c13.8,0,25,11.2,25,25v75H75v-75c0-13.8,11.2-25,25-25Z"/>
+    <text class="cls-3" transform="translate(107.68 213.54)"><tspan x="0" y="0">MY FOLDER</tspan></text>
+    <g>
+      <circle class="cls-18" cx="797.5" cy="200" r="12.5"/>
+      <circle class="cls-19" cx="837.5" cy="200" r="12.5"/>
+      <circle class="cls-16" cx="877.5" cy="200" r="12.5"/>
+    </g>
+  </g>
+  <g>
+    <rect class="cls-7" x="75" y="250" width="850" height="600"/>
+    <g>
+      <g>
+        <path class="cls-10" d="M467.46,550c0,48.32-19.59,92.07-51.26,123.74-31.67,31.67-75.42,51.26-123.74,51.26v-50c34.52,0,65.77-13.99,88.39-36.61,22.62-22.63,36.61-53.88,36.61-88.39s-13.99-65.77-36.61-88.39c-22.62-22.62-53.87-36.61-88.39-36.61v-50c48.32,0,92.07,19.58,123.74,51.25,31.67,31.67,51.26,75.42,51.26,123.75Z"/>
+        <path class="cls-2" d="M292.46,375v50c-34.52,0-65.77,13.99-88.39,36.61l-35.35-35.36c31.66-31.67,75.41-51.25,123.74-51.25Z"/>
+        <path class="cls-13" d="M167.46,550c0,34.51,13.99,65.76,36.61,88.39l-35.35,35.35c-31.67-31.67-51.26-75.42-51.26-123.74s19.59-92.08,51.26-123.75l35.35,35.36c-22.62,22.62-36.61,53.87-36.61,88.39Z"/>
+        <path class="cls-11" d="M292.46,675v50c-48.33,0-92.08-19.59-123.74-51.26l35.35-35.35c22.62,22.62,53.87,36.61,88.39,36.61Z"/>
+      </g>
+      <g>
+        <g>
+          <g>
+            <text class="cls-4" transform="translate(560.05 418.19)"><tspan x="0" y="0">H</tspan><tspan class="cls-17" x="37.28" y="0">a</tspan><tspan class="cls-14" x="65.26" y="0">v</tspan><tspan x="93.63" y="0">e</tspan></text>
+            <circle class="cls-10" cx="528.71" cy="400.28" r="15"/>
+          </g>
+          <g>
+            <text class="cls-6" transform="translate(562.49 509.72)"><tspan class="cls-8" x="0" y="0">W</tspan><tspan x="48.46" y="0">ant</tspan></text>
+            <circle class="cls-11" cx="528.71" cy="491.81" r="15"/>
+          </g>
+          <g>
+            <text class="cls-5" transform="translate(561.2 601.25)"><tspan x="0" y="0">On the w</tspan><tspan class="cls-17" x="214.01" y="0">a</tspan><tspan x="241.99" y="0">y</tspan></text>
+            <circle class="cls-13" cx="528.71" cy="588.01" r="15"/>
+          </g>
+          <g>
+            <text class="cls-1" transform="translate(562.49 692.77)"><tspan class="cls-8" x="0" y="0">W</tspan><tspan x="48.46" y="0">o</tspan><tspan class="cls-14" x="78.91" y="0">n</tspan><tspan class="cls-9" x="108.52" y="0">’</tspan><tspan x="123.93" y="0">t collect</tspan></text>
+            <circle class="cls-2" cx="528.71" cy="674.87" r="15"/>
+          </g>
+        </g>
+        <line class="cls-15" x1="519.45" y1="725" x2="873.01" y2="725"/>
+        <line class="cls-15" x1="509.92" y1="633.47" x2="882.54" y2="633.47"/>
+        <line class="cls-15" x1="509.92" y1="541.94" x2="882.54" y2="541.94"/>
+        <line class="cls-15" x1="509.92" y1="450.41" x2="882.54" y2="450.41"/>
+      </g>
+    </g>
+  </g>
+  <path class="cls-12" d="M251.69,551.14c-1.26-2.99-11.89-29.02-.37-38.86,5.86-5.01,16.24-4.77,23.45-1.06,13.24,6.81,14.08,24.41,19.4,23.94,4.64-.41,3.09-13.67,13.25-22.88,6.05-5.48,16.39-9.65,23.24-6.17,12.49,6.34,7.17,34.96,6.87,36.49-.59,3.02-9.1,43.51-38.28,46.66-29.55,3.19-46.49-35.57-47.57-38.13Z"/>
+</svg>

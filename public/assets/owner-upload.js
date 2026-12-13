@@ -1,13 +1,13 @@
 (() => {
     let workspace;
     const fields = ['title', 'member', 'era_id', 'category', 'benefit', 'description'];
-    const placeholder = '/assets/logo/Artboard%201.svg';
+    const placeholder = '/assets/brand/day.svg';
     const escape = (value) => {
         const node = document.createElement('span');
         node.textContent = value ?? '';
         return node.innerHTML.replace(/"/g, '&quot;');
     };
-    const errorMessage = (data) => Object.values(data.errors || {}).flat().join(' ') || data.message || 'Belum bisa disimpan. Silakan coba lagi.';
+    const errorMessage = (data) => Object.values(data.errors || {}).flat().join(' ') || data.message || 'Your changes could not be saved. Please try again.';
 
     function init() {
         const root = document.getElementById('batch-editor');
@@ -35,13 +35,13 @@
 
         function render() {
             document.getElementById('batch-rows').innerHTML = state.rows.map((row,index) => `<tr data-row-id="${row.id}">
-                <td>${index+1}</td><td><button type="button" class="batch-thumbnail" data-batch-action="preview" data-row="${row.id}" aria-label="Perbesar gambar baris ${index+1}" ${row.image || row.file ? '' : 'disabled'}><img src="${escape(source(row))}" alt="Preview baris ${index+1}" width="44" height="68"></button></td>
-                <td><button type="button" class="batch-title-button" data-batch-action="edit" data-row="${row.id}">${escape(row.title || 'Belum diberi judul')}</button><small>${escape(row.member || 'Pilih member')} · ${escape(row.description ? row.description.slice(0,70) : 'Belum ada keterangan')}</small></td>
-                <td>${escape(row.category || 'Belum dipilih')}<small>${escape(row.benefit || 'Pilih benefit')}</small></td>
-                <td><span class="tag">${row.dirty || !row.persisted ? 'Belum disimpan' : 'Draf tersimpan'}</span><small>${ready(row) ? 'Siap publish' : 'Detail belum lengkap'}</small></td>
-                <td><div class="inline-actions"><button type="button" class="quiet-link" data-batch-action="edit" data-row="${row.id}">${row.persisted ? 'Ubah detail' : 'Isi detail'}</button><button type="button" class="text-button danger-text" data-batch-action="remove" data-row="${row.id}">Hapus</button></div></td></tr>`).join('');
-            document.getElementById('batch-count').textContent = `${state.rows.length} item · ${state.rows.filter(ready).length} siap`;
-            document.getElementById('batch-save-state').textContent = hasChanges() ? 'Ada perubahan belum disimpan' : state.rows.some(row=>row.persisted) ? 'Draf tersimpan di akunmu' : 'Mulai dari satu baris';
+                <td>${index+1}</td><td><button type="button" class="batch-thumbnail" data-batch-action="preview" data-row="${row.id}" aria-label="Enlarge image row ${index+1}" ${row.image || row.file ? '' : 'disabled'}><img src="${escape(source(row))}" alt="Preview row ${index+1}" width="44" height="68"></button></td>
+                <td><button type="button" class="batch-title-button" data-batch-action="edit" data-row="${row.id}">${escape(row.title || 'Untitled item')}</button><small>${escape(row.member || 'Choose a member')} · ${escape(row.description ? row.description.slice(0,70) : 'No description yet')}</small></td>
+                <td>${escape(row.category || 'Not selected')}<small>${escape(row.benefit || 'Choose a benefit')}</small></td>
+                <td><span class="tag">${row.dirty || !row.persisted ? 'Not saved' : 'Draft saved'}</span><small>${ready(row) ? 'Ready to publish' : 'Incomplete details'}</small></td>
+                <td><div class="inline-actions"><button type="button" class="quiet-link" data-batch-action="edit" data-row="${row.id}">${row.persisted ? 'Edit details' : 'Fill in details'}</button><button type="button" class="text-button danger-text" data-batch-action="remove" data-row="${row.id}">Delete</button></div></td></tr>`).join('');
+            document.getElementById('batch-count').textContent = `${state.rows.length} item · ${state.rows.filter(ready).length} ready`;
+            document.getElementById('batch-save-state').textContent = hasChanges() ? 'Unsaved changes' : state.rows.some(row=>row.persisted) ? 'Draft saved to your account' : 'Start with one row';
             root.querySelector('[data-batch-action="add"]').disabled = state.rows.length >= 50;
             const migrate = root.querySelector('[data-local-import]');
             if (migrate) migrate.disabled = state.busy || hasChanges();
@@ -52,7 +52,7 @@
             if (method === 'DELETE') { data.append('_method', 'DELETE'); method = 'POST'; }
             const response = await fetch(url, {method, body:data, headers:{Accept:'application/json','X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content}});
             const result = await response.json().catch(()=>({}));
-            if (!response.ok) throw new Error(response.status === 419 || response.status === 401 ? 'Sesi masuk berakhir. Buka login di tab lain, lalu coba simpan kembali. Jangan tutup halaman ini dahulu.' : response.status >= 500 ? 'Server belum dapat menyimpan. Coba lagi; baris yang sudah tersimpan tetap aman.' : errorMessage(result));
+            if (!response.ok) throw new Error(response.status === 419 || response.status === 401 ? 'Your session expired. Sign in in another tab, then try saving again. Keep this page open.' : response.status >= 500 ? 'The server could not save your changes. Try again; previously saved rows are safe.' : errorMessage(result));
             return result;
         }
 
@@ -61,7 +61,7 @@
             fields.forEach(key => data.append(key, row[key] || ''));
             data.append('position', state.rows.indexOf(row));
             data.append('version', state.version);
-            data.append('batch_title', title.value.trim() || 'Upload gambar');
+            data.append('batch_title', title.value.trim() || 'Upload images');
             if (row.file) data.append('photo', row.file);
             const result = await request(`/owner/drafts/${state.batch}/rows/${row.id}`, data);
             if (row.preview) URL.revokeObjectURL(row.preview);
@@ -71,15 +71,15 @@
         }
 
         async function saveAll() {
-            if (!state.rows.length) throw new Error('Tambahkan setidaknya satu baris untuk menyimpan draf.');
+            if (!state.rows.length) throw new Error('Add at least one row to save a draft.');
             const pending = state.rows.filter(row => row.dirty || !row.persisted || state.metadataDirty);
             for (let i=0;i<pending.length;i++) {
-                feedback(`Menyimpan draf ${i+1} dari ${pending.length}… Jangan tutup halaman dahulu.`);
+                feedback(`Saving draft ${i+1} of ${pending.length}… Keep this page open.`);
                 await saveOne(pending[i]);
             }
             state.metadataDirty = false;
             render();
-            feedback('Draf dan gambar berhasil disimpan. Kamu bisa melanjutkannya dari Daftar draf.');
+            feedback('The draft and its images are saved. Continue later from the drafts list.');
         }
 
         async function run(task) {
@@ -90,7 +90,7 @@
             controls.forEach(control=>control.disabled=true);
             root.setAttribute('aria-busy','true');
             try { await task(); }
-            catch(error) { feedback(error.message || 'Koneksi terputus. Coba simpan lagi.', true); document.getElementById('batch-row-feedback').textContent = error.message || 'Koneksi terputus. Coba lagi.'; }
+            catch(error) { feedback(error.message || 'The connection was interrupted. Try saving again.', true); document.getElementById('batch-row-feedback').textContent = error.message || 'The connection was interrupted. Please try again.'; }
             finally {
                 state.busy = false;
                 controls.forEach((control,index)=>control.disabled=disabled[index]);
@@ -109,17 +109,17 @@
             editingId = id; workingFile = row.file || null;
             state.modalDirty = false;
             clearWorkingUrl();
-            fields.forEach(key => form.elements[key].value = row[key] ?? defaults[key]);
+            fields.forEach(key => setFormValue(form.elements[key], row[key] ?? defaults[key]));
             document.getElementById('batch-photo').value = '';
             document.getElementById('batch-photo-preview').src = source(row);
-            document.getElementById('batch-row-title').textContent = `Detail item · Baris ${state.rows.indexOf(row)+1}`;
+            document.getElementById('batch-row-title').textContent = `Detail item · Row ${state.rows.indexOf(row)+1}`;
             document.getElementById('batch-row-feedback').textContent = '';
             dialog.showModal();
         }
 
         function checkFile(file) {
-            if (file.size > 8*1024*1024) throw new Error(`${file.name}: ukuran melebihi 8 MB.`);
-            if (!/\.(jpe?g|png|webp)$/i.test(file.name)) throw new Error(`${file.name}: gunakan JPG, PNG, atau WebP.`);
+            if (file.size > 8*1024*1024) throw new Error(`${file.name}: exceeds 8 MB.`);
+            if (!/\.(jpe?g|png|webp)$/i.test(file.name)) throw new Error(`${file.name}: use JPG, PNG, or WebP.`);
         }
 
         root.addEventListener('click', event => {
@@ -133,20 +133,20 @@
             }
             if (action === 'pick') document.getElementById('batch-files').click();
             if (action === 'edit') openRow(row.id);
-            if (action === 'preview') showImage(source(row), row.title || 'Preview gambar');
+            if (action === 'preview') showImage(source(row), row.title || 'Image preview');
             if (action === 'save') run(saveAll);
             if (action === 'remove') {
                 removingId = row.id;
-                document.getElementById('batch-remove-copy').textContent = `${row.title || 'Baris ini'} akan dihapus dari draf. Gambar yang tidak dipakai item lain juga akan dihapus dari storage.`;
+                document.getElementById('batch-remove-copy').textContent = `${row.title || 'This row'} will be removed from the draft. Images not used elsewhere will also be removed from storage.`;
                 document.getElementById('batch-remove-dialog').showModal();
             }
             if (action === 'publish') {
                 const incomplete = state.rows.map((row,index)=>ready(row) ? null : index+1).filter(Boolean);
                 if (!state.rows.length || incomplete.length) {
-                    feedback(incomplete.length ? `Lengkapi baris ${incomplete.join(', ')} terlebih dahulu. Kamu tetap bisa menyimpannya sebagai draf.` : 'Tambahkan item sebelum publish.', true);
+                    feedback(incomplete.length ? `Complete rows ${incomplete.join(', ')} first. You can still save the incomplete draft.` : 'Add an item before publishing.', true);
                     return;
                 }
-                document.getElementById('batch-publish-copy').textContent = `${state.rows.length} item akan tampil di Gallery dan bisa dilihat pengunjung. Semua perubahan akan disimpan dahulu.`;
+                document.getElementById('batch-publish-copy').textContent = `${state.rows.length} items will appear in Gallery for visitors to browse. All changes will be saved first.`;
                 document.getElementById('batch-publish-dialog').showModal();
             }
         });
@@ -155,7 +155,7 @@
             const files = [...event.target.files];
             const invalid = [];
             for (const file of files) {
-                if (state.rows.length >= 50) { invalid.push('Maksimal 50 baris per draf.'); break; }
+                if (state.rows.length >= 50) { invalid.push('Up to 50 rows per draft.'); break; }
                 try {
                     checkFile(file);
                     // Reuse the untouched starter row instead of leaving a blank row in the batch.
@@ -166,7 +166,7 @@
             }
             event.target.value = '';
             render();
-            feedback(invalid.length ? invalid.join(' ') : 'Gambar sudah ditambahkan. Klik Isi detail untuk melengkapi tiap baris, lalu Simpan draf atau Publish semua.', Boolean(invalid.length));
+            feedback(invalid.length ? invalid.join(' ') : 'Images were added. Open each row to complete its details, then save the draft or publish all items.', Boolean(invalid.length));
         });
 
         document.getElementById('batch-photo').addEventListener('change', event => {
@@ -179,7 +179,7 @@
                 document.getElementById('batch-row-feedback').textContent = '';
             } catch(error) { document.getElementById('batch-row-feedback').textContent = error.message; event.target.value = ''; }
         });
-        dialog.querySelector('[data-batch-preview]').addEventListener('click',()=>showImage(document.getElementById('batch-photo-preview').src, 'Preview gambar'));
+        dialog.querySelector('[data-batch-preview]').addEventListener('click',()=>showImage(document.getElementById('batch-photo-preview').src, 'Image preview'));
         form.addEventListener('submit', event => {
             event.preventDefault();
             if (state.busy) return;
@@ -189,7 +189,7 @@
             row.file = workingFile;
             row.preview = workingFile ? URL.createObjectURL(workingFile) : null;
             row.dirty = true;
-            run(async()=>{ await saveOne(row); state.metadataDirty=false; closeDialog(dialog); feedback('Detail item tersimpan sebagai draf.'); });
+            run(async()=>{ await saveOne(row); state.metadataDirty=false; closeDialog(dialog); feedback('Item details were saved as a draft.'); });
         });
         title.addEventListener('input',()=>{state.metadataDirty=true; render();});
         form.addEventListener('input',()=>{state.modalDirty=true;});
@@ -206,19 +206,19 @@
             if (row.preview) URL.revokeObjectURL(row.preview);
             state.rows = state.rows.filter(item=>item.id !== row.id);
             closeDialog(document.getElementById('batch-remove-dialog'));
-            feedback('Baris dihapus dari draf.');
+            feedback('The row was removed from the draft.');
         }));
         document.getElementById('batch-publish-confirm').addEventListener('click',()=>run(async()=>{
             closeDialog(document.getElementById('batch-publish-dialog'));
             await saveAll();
-            feedback('Mempublish semua item…');
+            feedback('Publishing all items…');
             const data = new FormData(); data.append('version',state.version);
             const result = await request(`/owner/drafts/${state.batch}/publish`,data);
             state.leaving = true;
             location.assign(result.redirect);
         }));
         state.askLeave = url => {
-            if (state.busy) { feedback('Penyimpanan masih berjalan. Tunggu sampai selesai dahulu.',true); return; }
+            if (state.busy) { feedback('Saving is still in progress. Please wait until it finishes.',true); return; }
             leaveUrl = url;
             document.getElementById('batch-leave-dialog').showModal();
         };
@@ -239,7 +239,7 @@
     }
     document.addEventListener('click',event=>{
         const button=event.target.closest('[data-owner-preview]');
-        if (button) showImage(button.dataset.ownerPreview,button.dataset.imageTitle || 'Preview gambar');
+        if (button) showImage(button.dataset.ownerPreview,button.dataset.imageTitle || 'Image preview');
     });
     document.addEventListener('click',event=>{
         const link=event.target.closest('a[href]');

@@ -103,11 +103,11 @@ class ItemImages
     {
         $info = @getimagesize($path);
         if (! $info || $info[0] * $info[1] > 16000000) {
-            throw ValidationException::withMessages(['photo' => 'Gambar tidak terbaca atau melebihi 16 megapiksel.']);
+            throw ValidationException::withMessages(['photo' => 'The image could not be read or exceeds 16 megapixels.']);
         }
         $image = @imagecreatefromstring(file_get_contents($path));
         if (! $image) {
-            throw ValidationException::withMessages(['photo' => 'Gambar tidak dapat diproses. Gunakan JPG, PNG, atau WebP yang valid.']);
+            throw ValidationException::withMessages(['photo' => 'The image could not be processed. Use a valid JPG, PNG, or WebP file.']);
         }
         $orientation = 1;
         if (($info['mime'] ?? '') === 'image/jpeg' && function_exists('exif_read_data')) {
@@ -142,7 +142,7 @@ class ItemImages
             ob_end_clean();
         }
         if (! $success || $bytes === '') {
-            throw new RuntimeException('Konversi gambar belum berhasil.');
+            throw new RuntimeException('The image conversion failed.');
         }
 
         return $bytes;

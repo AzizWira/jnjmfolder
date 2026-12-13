@@ -36,10 +36,10 @@ class AuthController extends Controller
             DB::table('login_links')->where('id', $id)->delete();
             report($error);
 
-            return back()->withErrors(['email' => 'Email belum berhasil dikirim. Coba lagi sebentar atau gunakan Google.'])->withInput();
+            return back()->withErrors(['email' => 'The email could not be sent. Try again shortly or continue with Google.'])->withInput();
         }
 
-        return back()->with('success', 'Tautan masuk sudah dikirim. Cek inbox atau folder spam, berlaku 15 menit.');
+        return back()->with('success', 'Your sign-in link has been sent. Check your inbox or spam folder; it is valid for 15 minutes.');
     }
 
     // The first GET only displays confirmation, so email link scanners cannot consume a login token.
@@ -47,7 +47,7 @@ class AuthController extends Controller
     {
         $link = DB::table('login_links')->where('token_hash', hash('sha256', $token))
             ->whereNull('used_at')->where('expires_at', '>', now())->first();
-        abort_unless($link, 410, 'Tautan sudah digunakan atau kedaluwarsa. Silakan minta tautan baru.');
+        abort_unless($link, 410, 'This link has been used or has expired. Please request a new link.');
 
         return view('auth.confirm', compact('token'));
     }
@@ -56,7 +56,7 @@ class AuthController extends Controller
     {
         $user = DB::transaction(function () use ($token) {
             $link = DB::table('login_links')->where('token_hash', hash('sha256', $token))->lockForUpdate()->first();
-            abort_unless($link && ! $link->used_at && now()->lt($link->expires_at), 410, 'Tautan sudah digunakan atau kedaluwarsa.');
+            abort_unless($link && ! $link->used_at && now()->lt($link->expires_at), 410, 'This link has been used or has expired.');
             $claimed = DB::table('login_links')->where('id', $link->id)->whereNull('used_at')->update(['used_at' => now()]);
             abort_unless($claimed, 410);
             $user = User::firstOrCreate(['email' => $link->email], [
@@ -91,7 +91,7 @@ class AuthController extends Controller
         } catch (\Throwable $error) {
             report($error);
 
-            return redirect('/login')->withErrors(['google' => 'Login Google belum berhasil. Coba kembali atau masuk melalui email.']);
+            return redirect('/login')->withErrors(['google' => 'Google sign-in could not be completed. Try again or sign in by email.']);
         }
         Auth::login($user, true);
         $request->session()->regenerate();

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_7" data-name="Layer 7" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #416d9b;
+      }
+    </style>
+  </defs>
+  <circle class="cls-1" cx="500" cy="500" r="250"/>
+  <g>
+    <rect class="cls-1" x="482.5" y="799.5" width="35" height="125" rx="17.5" ry="17.5" transform="translate(1000 1724) rotate(180)"/>
+    <rect class="cls-1" x="301.5" y="751" width="35" height="125" rx="17.5" ry="17.5" transform="translate(188.51 1677.51) rotate(-150)"/>
+    <rect class="cls-1" x="169" y="618.5" width="35" height="125" rx="17.5" ry="17.5" transform="translate(-310.01 1183.01) rotate(-120)"/>
+    <rect class="cls-1" x="120.5" y="437.5" width="35" height="125" rx="17.5" ry="17.5" transform="translate(-362 638) rotate(-90)"/>
+    <rect class="cls-1" x="169" y="256.5" width="35" height="125" rx="17.5" ry="17.5" transform="translate(-183.01 321.01) rotate(-60)"/>
+    <rect class="cls-1" x="301.5" y="124" width="35" height="125" rx="17.5" ry="17.5" transform="translate(-50.51 184.49) rotate(-30)"/>
+    <rect class="cls-1" x="482.5" y="75.5" width="35" height="125" rx="17.5" ry="17.5"/>
+    <rect class="cls-1" x="663.5" y="124" width="35" height="125" rx="17.5" ry="17.5" transform="translate(184.49 -315.51) rotate(30)"/>
+    <rect class="cls-1" x="796" y="256.5" width="35" height="125" rx="17.5" ry="17.5" transform="translate(683.01 -545.01) rotate(60)"/>
+    <rect class="cls-1" x="844.5" y="437.5" width="35" height="125" rx="17.5" ry="17.5" transform="translate(1362 -362) rotate(90)"/>
+    <rect class="cls-1" x="796" y="618.5" width="35" height="125" rx="17.5" ry="17.5" transform="translate(1810.02 316.99) rotate(120)"/>
+    <rect class="cls-1" x="663.5" y="751" width="35" height="125" rx="17.5" ry="17.5" transform="translate(1677.51 1177.51) rotate(150)"/>
+  </g>
+</svg>

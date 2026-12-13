@@ -118,7 +118,7 @@ class ItemImagesTest extends TestCase
             Item::create($this->data() + ['image' => '/storage/items/card-'.$index.'.webp']);
         }
         Item::create(array_replace($this->data(), ['member' => 'Jaemin', 'image' => '/storage/items/jaemin.webp']));
-        $this->get('/gallery?member=Jeno')->assertOk()->assertViewHas('navigationIds', fn ($ids) => $ids->count() === 50 && $ids->first() > $ids->last());
+        $this->get('/gallery?member=Jeno')->assertOk()->assertViewHas('navigationIds', fn ($ids) => $ids->count() === 50 && $ids->unique()->count() === 50);
     }
 
     public function test_prune_only_removes_unreferenced_item_files(): void

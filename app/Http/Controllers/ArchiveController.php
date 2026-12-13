@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatalogOption;
 use App\Models\CollectionState;
 use App\Models\Era;
 use App\Models\Item;
@@ -19,9 +20,9 @@ class ArchiveController extends Controller
             return redirect()->guest(route('login'));
         }
         $filters = $request->validate([
-            'q' => 'nullable|string|max:100', 'member' => ['nullable', Rule::in(config('jnjm.members'))],
-            'era' => 'nullable|integer', 'category' => ['nullable', Rule::in(config('jnjm.categories'))],
-            'benefit' => ['nullable', Rule::in(config('jnjm.benefits'))],
+            'q' => 'nullable|string|max:100', 'member' => ['nullable', Rule::in(CatalogOption::labels('member'))],
+            'era' => 'nullable|integer', 'category' => ['nullable', Rule::in(CatalogOption::labels('category'))],
+            'benefit' => ['nullable', Rule::in(CatalogOption::labels('benefit'))],
             'status' => ['nullable', Rule::in(array_merge(['favorite'], array_keys(config('jnjm.statuses'))))],
         ]);
         $query = Item::with('era')->latest('id');
@@ -52,9 +53,30 @@ class ArchiveController extends Controller
             });
         }
         $navigationIds = (clone $query)->pluck('id');
-        $items = $query->paginate($page === 'home' ? 16 : 48)->withQueryString();
+        $totalResults = (clone $query)->count();
+        $eraPagination = null;
+        $benefitFamilies = [];
+        if ($page === 'gallery') {
+            $eraPagination = Era::whereIn('id', (clone $query)->select('era_id'))->latest('id')->paginate(5)->withQueryString();
+            $members = CatalogOption::labels('member');
+            $categories = CatalogOption::labels('category');
+            $benefits = CatalogOption::where('kind', 'benefit')->orderBy('position')->orderBy('id')->get()->keyBy('label');
+            $benefitFamilies = $benefits->pluck('family', 'label')->all();
+            $familyOrder = ['Album' => 0, 'Benefit' => 1, 'Merchandise' => 2];
+            $sortKey = fn ($item) => [
+                -$item->era_id,
+                array_search($item->member, $members) === false ? 999 : array_search($item->member, $members),
+                array_search($item->category, $categories) === false ? 999 : array_search($item->category, $categories),
+                $familyOrder[$benefitFamilies[$item->benefit] ?? 'Benefit'] ?? $familyOrder['Benefit'],
+                $benefits->get($item->benefit)?->position ?? 999, $item->id,
+            ];
+            $navigationIds = (clone $query)->get(['id', 'era_id', 'member', 'category', 'benefit'])->sortBy($sortKey)->pluck('id')->values();
+            $items = $query->whereIn('era_id', $eraPagination->pluck('id'))->get()->sortBy($sortKey);
+        } else {
+            $items = $query->paginate($page === 'home' ? 16 : 48, ['*'], 'page', $page === 'home' ? 1 : null)->withQueryString();
+        }
 
-        return view('archive', compact('page', 'items', 'states', 'filters', 'navigationIds') + [
+        return view('archive', compact('page', 'items', 'states', 'filters', 'navigationIds', 'totalResults', 'eraPagination', 'benefitFamilies') + [
             'eras' => Era::orderBy('name')->get(), 'totalItems' => Item::count(),
             'trackedCount' => $states->filter(fn ($state) => $state->status || $state->favorite)->count(),
             'setting' => SiteSetting::find(1),
@@ -101,6 +123,6 @@ class ArchiveController extends Controller
             CollectionState::where('user_id', $request->user()->id)->delete();
         });
 
-        return redirect('/my-folder')->with('success', 'Folder direset. Semua status dan Favorite sudah dikosongkan.');
+        return redirect('/my-folder')->with('success', 'Your folder was reset. All statuses and Favorites were cleared.');
     }
 }

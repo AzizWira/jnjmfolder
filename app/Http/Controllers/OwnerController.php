@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatalogOption;
 use App\Models\Era;
 use App\Models\Item;
 use App\Models\SiteSetting;
@@ -25,9 +26,9 @@ class OwnerController extends Controller
 
         return view('owner.index', [
             'months' => $months,
-            'members' => collect(config('jnjm.members'))->map(fn ($member) => ['label' => $member, 'value' => Item::where('member', $member)->count()]),
+            'members' => collect(CatalogOption::labels('member'))->map(fn ($member) => ['label' => $member, 'value' => Item::where('member', $member)->count()]),
             'storageUsed' => app(UploadStorage::class)->usedBytes(),
-            'stats' => ['Anggota terdaftar' => User::count(), 'Anggota baru bulan ini' => User::where('created_at', '>=', now()->startOfMonth())->count(), 'Item aktif' => Item::count(), 'Item diarsipkan' => Item::onlyTrashed()->count()],
+            'stats' => ['Registered members' => User::count(), 'New members this month' => User::where('created_at', '>=', now()->startOfMonth())->count(), 'Active items' => Item::count(), 'Archived items' => Item::onlyTrashed()->count()],
         ]);
     }
 
@@ -78,9 +79,9 @@ class OwnerController extends Controller
         $item ??= new Item;
         $data = $request->validate([
             'title' => 'required|string|max:150', 'era_id' => 'required|exists:eras,id',
-            'member' => ['required', Rule::in(config('jnjm.members'))],
-            'category' => ['required', Rule::in(config('jnjm.categories'))],
-            'benefit' => ['required', Rule::in(config('jnjm.benefits'))],
+            'member' => ['required', Rule::in(CatalogOption::labels('member'))],
+            'category' => ['required', Rule::in(CatalogOption::labels('category'))],
+            'benefit' => ['required', Rule::in(CatalogOption::labels('benefit'))],
             'description' => 'nullable|string|max:3000',
             'photo' => [$item->exists ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=8000,max_height=8000'],
         ]);
@@ -102,21 +103,21 @@ class OwnerController extends Controller
             throw $error;
         }
 
-        return redirect('/owner/items')->with('success', 'Item berhasil disimpan di archive.');
+        return redirect('/owner/items')->with('success', 'The item was saved to the archive.');
     }
 
     public function archive(Item $item)
     {
         $item->delete();
 
-        return back()->with('success', 'Item diarsipkan. Bisa dipulihkan dari dashboard.');
+        return back()->with('success', 'The item was archived. You can restore it from the studio.');
     }
 
     public function restore(int $id)
     {
         Item::onlyTrashed()->findOrFail($id)->restore();
 
-        return back()->with('success', 'Item kembali tampil di katalog.');
+        return back()->with('success', 'The item is visible in Gallery again.');
     }
 
     public function destroy(int $id)
@@ -125,7 +126,7 @@ class OwnerController extends Controller
             Item::onlyTrashed()->whereKey($id)->lockForUpdate()->firstOrFail()->forceDelete();
         });
 
-        return back()->with('success', 'Item dan file gambarnya sudah dihapus permanen.');
+        return back()->with('success', 'The item and its image were permanently deleted.');
     }
 
     public function era(Request $request)
@@ -133,7 +134,7 @@ class OwnerController extends Controller
         $data = $request->validate(['name' => 'required|string|max:100|unique:eras,name']);
         Era::create($data);
 
-        return back()->with('success', 'Era baru ditambahkan.');
+        return back()->with('success', 'The new era was added.');
     }
 
     public function music(Request $request)
@@ -167,6 +168,6 @@ class OwnerController extends Controller
             Storage::disk('public')->delete($newPath);
         }
 
-        return back()->with('success', 'Pengaturan musik disimpan.');
+        return back()->with('success', 'Music settings were saved.');
     }
 }

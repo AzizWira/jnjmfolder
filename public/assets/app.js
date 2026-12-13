@@ -127,7 +127,7 @@ async function navigate(url, push = true) {
     } catch (error) {
         if (error.name !== "AbortError")
             toast(
-                "Halaman belum berhasil dibuka. Coba lagi atau periksa koneksimu.",
+                "This page could not be opened. Try again or check your connection.",
             );
     } finally {
         document.getElementById("main").removeAttribute("aria-busy");
@@ -149,7 +149,7 @@ async function saveState(id, values) {
         return null;
     }
     if (!response.ok)
-        throw new Error("Status belum tersimpan. Silakan coba lagi.");
+        throw new Error("Your collection status could not be saved. Please try again.");
     const state = await response.json();
     syncCard(id, state);
     return state;
@@ -221,7 +221,7 @@ async function openDetail(id, keepSequence = false) {
             headers: { Accept: "application/json" },
         });
         if (!response.ok)
-            throw new Error("Item belum bisa dibuka. Coba lagi sebentar.");
+            throw new Error("This item could not be opened. Please try again shortly.");
         const data = await response.json();
         detailItem = data.item;
         detailState = data.state;
@@ -232,7 +232,7 @@ async function openDetail(id, keepSequence = false) {
         if (error.name === "AbortError") return;
         content.removeAttribute("aria-busy");
         content.innerHTML =
-            '<p class="detail-placeholder">Item ini belum tersedia. Kamu bisa melanjutkan ke item lainnya.</p>';
+            '<p class="detail-placeholder">This item is unavailable. You can continue to the next one.</p>';
         toast(error.message);
     }
 }
@@ -359,14 +359,14 @@ document.addEventListener("submit", (event) => {
     if (form.matches("[data-confirm-delete]")) {
         event.preventDefault();
         deleteForm = form;
-        document.getElementById("delete-item-name").textContent = form.dataset.itemTitle || "Item ini";
+        document.getElementById("delete-item-name").textContent = form.dataset.itemTitle || "This item";
         document.getElementById("confirm-delete").disabled = false;
         document.getElementById("delete-dialog").showModal();
     }
     if (form.matches("[data-confirm-archive]")) {
         event.preventDefault();
         archiveForm = form;
-        document.getElementById("archive-item-name").textContent = form.dataset.itemTitle || "Item ini";
+        document.getElementById("archive-item-name").textContent = form.dataset.itemTitle || "This item";
         document.getElementById("confirm-archive").disabled = false;
         document.getElementById("archive-dialog").showModal();
     }
@@ -448,7 +448,7 @@ if (audio) {
             else audio.pause();
         } catch (_) {
             toast(
-                "Musik belum bisa diputar. Periksa koneksimu atau coba lagi.",
+                "The music could not be played. Check your connection and try again.",
             );
         }
     });
@@ -456,13 +456,13 @@ if (audio) {
         musicToggle.innerHTML = icon(audio.paused ? "play" : "pause");
         musicToggle.setAttribute(
             "aria-label",
-            audio.paused ? "Putar musik" : "Jeda musik",
+            audio.paused ? "Play music" : "Pause music",
         );
     };
     audio.addEventListener("play", syncAudio);
     audio.addEventListener("pause", syncAudio);
     audio.addEventListener("error", () =>
-        toast("File musik belum tersedia. Silakan coba lagi nanti."),
+        toast("The music file is unavailable. Please try again later."),
     );
     document
         .getElementById("music-volume")
@@ -490,7 +490,7 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 async function installApp() {
     if (isStandalone()) {
-        toast("JNJM Folder sudah dibuka sebagai aplikasi.");
+        toast("JNJM Folder is already running as an installed app.");
         return;
     }
     if (!deferredInstall) {

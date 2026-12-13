@@ -44,7 +44,7 @@ class OwnerStudioTest extends TestCase
         $this->assertSame(1, $months[5]['value']);
         $this->assertSame(1, $months[4]['value']);
         $this->assertSame(2, $months->sum('value'));
-        $this->assertSame(3, $response->viewData('stats')['Anggota terdaftar']);
+        $this->assertSame(3, $response->viewData('stats')['Registered members']);
         $response->assertSee('signup-bars')->assertSee('storage-ring');
         $this->get('/owner/music')->assertOk()->assertSee('Save music settings');
         $this->get('/owner/eras')->assertOk()->assertSee('Add era');

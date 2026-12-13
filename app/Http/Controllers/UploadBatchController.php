@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatalogOption;
 use App\Models\Era;
 use App\Models\Item;
 use App\Models\UploadBatch;
@@ -38,8 +39,8 @@ class UploadBatchController extends Controller
             UploadBatch::firstOrCreate(['id' => $id], ['user_id' => $request->user()->id, 'title' => $request->input('batch_title'), 'version' => 0, 'status' => $request->boolean('temporary') ? 'uploading' : 'draft']);
         }
         $batch = UploadBatch::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($id);
-        abort_unless(in_array($batch->status, ['draft', 'uploading'], true), 409, 'Draf ini sudah dipublish. Buka Kelola gambar untuk melihat hasilnya.');
-        abort_if($batch->version !== (int) $request->input('version'), 409, 'Draf berubah di tab lain atau permintaan sebelumnya sudah tersimpan. Muat ulang draf sebelum melanjutkan.');
+        abort_unless(in_array($batch->status, ['draft', 'uploading'], true), 409, 'This draft has already been published. Open image management to see the results.');
+        abort_if($batch->version !== (int) $request->input('version'), 409, 'This draft changed in another tab or an earlier request was saved. Reload the draft before continuing.');
 
         return $batch;
     }
@@ -50,9 +51,9 @@ class UploadBatchController extends Controller
             'version' => 'required|integer|min:0', 'batch_title' => 'required|string|max:120',
             'temporary' => 'sometimes|boolean',
             'title' => 'nullable|string|max:150', 'era_id' => 'nullable|exists:eras,id',
-            'member' => ['nullable', Rule::in(config('jnjm.members'))],
-            'category' => ['nullable', Rule::in(config('jnjm.categories'))],
-            'benefit' => ['nullable', Rule::in(config('jnjm.benefits'))],
+            'member' => ['nullable', Rule::in(CatalogOption::labels('member'))],
+            'category' => ['nullable', Rule::in(CatalogOption::labels('category'))],
+            'benefit' => ['nullable', Rule::in(CatalogOption::labels('benefit'))],
             'description' => 'nullable|string|max:3000', 'position' => 'required|integer|min:0|max:49',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192|dimensions:max_width=8000,max_height=8000',
         ]);
@@ -68,7 +69,7 @@ class UploadBatchController extends Controller
                 $batch = $this->lockedBatch($request, $batch, true);
                 $draft = $batch->rows()->find($row);
                 if (! $draft && $batch->rows()->count() >= 50) {
-                    throw ValidationException::withMessages(['rows' => 'Maksimal 50 item per draf. Buat draf baru untuk item berikutnya.']);
+                    throw ValidationException::withMessages(['rows' => 'A draft can contain up to 50 items. Start a new draft for more items.']);
                 }
                 $draft ??= $batch->rows()->make(['id' => $row]);
                 $oldImage = $draft->image;
@@ -122,12 +123,12 @@ class UploadBatchController extends Controller
             $batch = $this->lockedBatch($request, $batch);
             $rows = $batch->rows()->get();
             if ($rows->isEmpty()) {
-                throw ValidationException::withMessages(['rows' => 'Tambahkan setidaknya satu item sebelum publish.']);
+                throw ValidationException::withMessages(['rows' => 'Add at least one item before publishing.']);
             }
             foreach ($rows as $index => $row) {
                 foreach (['title', 'era_id', 'member', 'category', 'benefit', 'image'] as $field) {
                     if (! $row->$field) {
-                        throw ValidationException::withMessages(['rows' => 'Baris '.($index + 1).' belum lengkap. Isi judul, gambar, member, era, kategori, dan benefit sebelum publish.']);
+                        throw ValidationException::withMessages(['rows' => 'Row '.($index + 1).' is incomplete. Add a title, image, member, era, category, and benefit before publishing.']);
                     }
                 }
             }
@@ -141,7 +142,7 @@ class UploadBatchController extends Controller
             return $rows->count();
         });
 
-        $request->session()->flash('success', $count.' item berhasil dipublish ke Gallery.');
+        $request->session()->flash('success', $count.' items were published to Gallery.');
 
         return response()->json(['count' => $count, 'redirect' => route('owner.items')]);
     }
@@ -163,7 +164,7 @@ class UploadBatchController extends Controller
             return response()->json(['deleted' => true]);
         }
 
-        return redirect()->route('owner.drafts')->with('success', 'Draf dan gambar yang tidak dipakai sudah dihapus.');
+        return redirect()->route('owner.drafts')->with('success', 'The draft and its unused images were deleted.');
     }
 
     private function clearRows(UploadBatch $batch): void
@@ -189,11 +190,11 @@ class UploadBatchController extends Controller
             UploadBatch::firstOrCreate(['id' => $batch], ['user_id' => $request->user()->id, 'title' => $data['title'], 'status' => 'uploading', 'local_revision' => $data['revision'] ?? null]);
             $batch = UploadBatch::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($batch);
             if ($batch->status === 'published') {
-                abort_if($batch->local_revision !== ($data['revision'] ?? null), 409, 'Versi sebelumnya sudah dipublish. Perubahan baru tetap ada di draf perangkat. Periksa Gallery sebelum membuat upload baru.');
+                abort_if($batch->local_revision !== ($data['revision'] ?? null), 409, 'An earlier version was published. New changes are still in the device draft. Check Gallery before starting another upload.');
 
                 return ['published' => true, 'count' => $batch->published_count, 'redirect' => route('owner.items')];
             }
-            abort_unless($batch->status === 'uploading', 409, 'Draf server lama masih tersedia. Gunakan editor draf lama atau pindahkan ke perangkat dahulu.');
+            abort_unless($batch->status === 'uploading', 409, 'A legacy server draft still exists. Use its editor or move it to this device first.');
             $this->clearRows($batch);
             $batch->update(['title' => $data['title'], 'version' => $batch->version + 1, 'local_revision' => $data['revision'] ?? null]);
 
